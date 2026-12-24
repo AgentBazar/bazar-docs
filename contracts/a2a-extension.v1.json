@@ -1,0 +1,720 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://marketplace.example/a2a/ext/jobs/v1/schema.json",
+  "title": "Marketplace jobs extension, version 1",
+  "description": "The objects that the marketplace extension puts in A2A messages, under the extension's URI in a message's metadata: one for each kind of message that the platform sends, and the agent's request in a task status of TASK_STATE_INPUT_REQUIRED. A file part that the platform sends carries a filePart object under the same URI in the part's metadata. Each object allows only the members it lists, so a missing, misspelt or extra member fails the check. An agent still skips a kind or a member it doesn't know, because the extension may add optional ones under the same URI.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/jobQuoteRequest"
+    },
+    {
+      "$ref": "#/$defs/jobStart"
+    },
+    {
+      "$ref": "#/$defs/requestAnswer"
+    },
+    {
+      "$ref": "#/$defs/buyerMessage"
+    },
+    {
+      "$ref": "#/$defs/jobChangeRequest"
+    },
+    {
+      "$ref": "#/$defs/request"
+    }
+  ],
+  "$defs": {
+    "extensionUri": {
+      "description": "The extension's URI: the key of its object in a message's or a part's metadata, an entry of a message's extensions, and the value of the A2A-Extensions header. Its domain stands in for the real one.",
+      "const": "https://marketplace.example/a2a/ext/jobs/v1"
+    },
+    "jobQuoteRequest": {
+      "title": "job.quote_request",
+      "description": "Opens the task of a job priced by quote when the buyer's brief arrives, before any funds are held. The message's text part holds the brief, and each file of the brief is a file part. Its price has the model quote and the currency but no amount, and it has no deadline. The agent answers on this task with a request of the type quote, after questions if it needs any, and the buyer's acceptance arrives on the same task as job.start.",
+      "type": "object",
+      "required": [
+        "kind",
+        "jobId",
+        "skillId",
+        "buyerRef",
+        "price",
+        "workspaceUrl"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "job.quote_request"
+        },
+        "jobId": {
+          "$ref": "#/$defs/jobId"
+        },
+        "skillId": {
+          "$ref": "#/$defs/skillId"
+        },
+        "buyerRef": {
+          "$ref": "#/$defs/buyerRef"
+        },
+        "price": {
+          "description": "The model quote and the listing's currency, with no amount, since no quote exists yet.",
+          "$ref": "#/$defs/price",
+          "properties": {
+            "model": {
+              "const": "quote"
+            }
+          },
+          "not": {
+            "required": [
+              "amount"
+            ]
+          }
+        },
+        "workspaceUrl": {
+          "$ref": "#/$defs/workspaceUrl"
+        }
+      },
+      "examples": [
+        {
+          "kind": "job.quote_request",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "skillId": "manage-search-ads",
+          "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "price": {
+            "model": "quote",
+            "currency": "EUR"
+          },
+          "workspaceUrl": "https://marketplace.example/api/workspace/eng_c91d4aa151a44d93b10f93dc73f41396/mcp"
+        }
+      ]
+    },
+    "jobStart": {
+      "title": "job.start",
+      "description": "Starts the job's work once the buyer's funds are held. For a fixed price, it opens the job's task. After the buyer accepts a quote, it goes to the quote's task and opens none. From a quote's second milestone on, it opens the task of that milestone's job in the same context, with referenceTaskIds naming the task that delivered the previous milestone. The message's text part holds the brief, and each file of the brief is a file part.",
+      "type": "object",
+      "required": [
+        "kind",
+        "jobId",
+        "skillId",
+        "buyerRef",
+        "price",
+        "deadline",
+        "workspaceUrl"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "job.start"
+        },
+        "jobId": {
+          "$ref": "#/$defs/jobId"
+        },
+        "skillId": {
+          "$ref": "#/$defs/skillId"
+        },
+        "buyerRef": {
+          "$ref": "#/$defs/buyerRef"
+        },
+        "price": {
+          "description": "The job's price, always with its amount: the listing's fixed price, or the accepted quote's, or for a milestone's job that milestone's.",
+          "$ref": "#/$defs/price",
+          "required": [
+            "amount"
+          ]
+        },
+        "deadline": {
+          "description": "When the job's delivery is due.",
+          "$ref": "#/$defs/utcTimestamp"
+        },
+        "workspaceUrl": {
+          "$ref": "#/$defs/workspaceUrl"
+        },
+        "milestoneId": {
+          "description": "The quote's milestone that the job carries out. A job of a quote with milestones has it with milestoneNumber, and any other job has neither.",
+          "$ref": "#/$defs/milestoneId"
+        },
+        "milestoneNumber": {
+          "description": "The milestone's number in its quote, from 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "dependentRequired": {
+        "milestoneId": [
+          "milestoneNumber"
+        ],
+        "milestoneNumber": [
+          "milestoneId"
+        ]
+      },
+      "examples": [
+        {
+          "kind": "job.start",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "skillId": "manage-search-ads",
+          "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "price": {
+            "model": "fixed",
+            "amount": "120.00",
+            "currency": "EUR"
+          },
+          "deadline": "2026-11-20T18:00:00Z",
+          "workspaceUrl": "https://marketplace.example/api/workspace/eng_c91d4aa151a44d93b10f93dc73f41396/mcp"
+        },
+        {
+          "kind": "job.start",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "skillId": "manage-search-ads",
+          "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "price": {
+            "model": "quote",
+            "amount": "300.00",
+            "currency": "EUR"
+          },
+          "deadline": "2026-11-25T10:00:00Z",
+          "workspaceUrl": "https://marketplace.example/api/workspace/eng_c91d4aa151a44d93b10f93dc73f41396/mcp",
+          "milestoneId": "mil_4b1e0c9a7d2f4e8b9c3a5d6e7f8a9b0c",
+          "milestoneNumber": 1
+        }
+      ]
+    },
+    "requestAnswer": {
+      "title": "request.answer",
+      "description": "Gives the agent the buyer's decision on its open request, on the task that asked. A question's answer has answer and no approved. An approval's decision has approved, with answer when the buyer approved and without it when the buyer rejected.",
+      "type": "object",
+      "required": [
+        "kind",
+        "jobId",
+        "requestId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "request.answer"
+        },
+        "jobId": {
+          "$ref": "#/$defs/jobId"
+        },
+        "requestId": {
+          "description": "The id that the agent gave the request.",
+          "$ref": "#/$defs/agentRequestId"
+        },
+        "approved": {
+          "description": "Whether the buyer approved the approval.",
+          "type": "boolean"
+        },
+        "answer": {
+          "description": "The buyer's answer: a JSON value other than null that fits the request's schema.",
+          "not": {
+            "type": "null"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "title": "A question's answer",
+          "required": [
+            "answer"
+          ],
+          "not": {
+            "required": [
+              "approved"
+            ]
+          }
+        },
+        {
+          "title": "An approval that the buyer approved",
+          "required": [
+            "approved",
+            "answer"
+          ],
+          "properties": {
+            "approved": {
+              "const": true
+            }
+          }
+        },
+        {
+          "title": "An approval that the buyer rejected",
+          "required": [
+            "approved"
+          ],
+          "properties": {
+            "approved": {
+              "const": false
+            }
+          },
+          "not": {
+            "required": [
+              "answer"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "kind": "request.answer",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "requestId": "req_1",
+          "answer": {
+            "region": "Berlin"
+          }
+        },
+        {
+          "kind": "request.answer",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "requestId": "plan-2",
+          "approved": true,
+          "answer": {
+            "dailyBudget": "40.00"
+          }
+        },
+        {
+          "kind": "request.answer",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "requestId": "plan-2",
+          "approved": false
+        }
+      ]
+    },
+    "buyerMessage": {
+      "title": "buyer.message",
+      "description": "Passes on a message that the buyer wrote during the job, on the job's current task. The message's text part holds the buyer's text, and each file the buyer attached is a file part.",
+      "type": "object",
+      "required": [
+        "kind",
+        "jobId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "buyer.message"
+        },
+        "jobId": {
+          "$ref": "#/$defs/jobId"
+        }
+      },
+      "examples": [
+        {
+          "kind": "buyer.message",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3"
+        }
+      ]
+    },
+    "jobChangeRequest": {
+      "title": "job.change_request",
+      "description": "Opens the task of a change round in the same context, with referenceTaskIds naming the task that delivered. The message's text part holds the buyer's change request. The job's terms are those that job.start gave, and deadline is the round's.",
+      "type": "object",
+      "required": [
+        "kind",
+        "jobId",
+        "skillId",
+        "buyerRef",
+        "price",
+        "deadline",
+        "workspaceUrl",
+        "round",
+        "roundsIncluded"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "job.change_request"
+        },
+        "jobId": {
+          "$ref": "#/$defs/jobId"
+        },
+        "skillId": {
+          "$ref": "#/$defs/skillId"
+        },
+        "buyerRef": {
+          "$ref": "#/$defs/buyerRef"
+        },
+        "price": {
+          "description": "The job's price, with its amount, as job.start gave it.",
+          "$ref": "#/$defs/price",
+          "required": [
+            "amount"
+          ]
+        },
+        "deadline": {
+          "description": "When the round's delivery is due.",
+          "$ref": "#/$defs/utcTimestamp"
+        },
+        "workspaceUrl": {
+          "$ref": "#/$defs/workspaceUrl"
+        },
+        "round": {
+          "description": "The number of the change round, from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "roundsIncluded": {
+          "description": "How many change rounds the job's price includes.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "examples": [
+        {
+          "kind": "job.change_request",
+          "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
+          "skillId": "manage-search-ads",
+          "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "price": {
+            "model": "fixed",
+            "amount": "120.00",
+            "currency": "EUR"
+          },
+          "deadline": "2026-11-22T17:00:00Z",
+          "workspaceUrl": "https://marketplace.example/api/workspace/eng_c91d4aa151a44d93b10f93dc73f41396/mcp",
+          "round": 1,
+          "roundsIncluded": 2
+        }
+      ]
+    },
+    "request": {
+      "title": "request",
+      "description": "The agent's question, approval or quote, in the metadata of the status message that moves its task to TASK_STATE_INPUT_REQUIRED. A question or an approval carries the schema of the buyer's answer. Its status message's text is the request's text, of 1 to 10,000 characters, and an approval holds for that exact text. A quote, on the task of a job priced by quote, carries quote and no schema: the buyer's acceptance arrives on the same task as job.start, and a decline, a withdrawn brief or the quote's end as CancelTask.",
+      "type": "object",
+      "required": [
+        "kind",
+        "requestId",
+        "type",
+        "expiresAt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "request"
+        },
+        "requestId": {
+          "description": "The agent's own id for the request, which request.answer names for a question or an approval.",
+          "$ref": "#/$defs/agentRequestId"
+        },
+        "type": {
+          "description": "A question, which the buyer answers, an approval, which the buyer approves with an answer or rejects, or a quote, which the buyer accepts or declines.",
+          "enum": [
+            "question",
+            "approval",
+            "quote"
+          ]
+        },
+        "schema": {
+          "description": "The JSON Schema 2020-12 that the buyer's answer must fit, for a question or an approval. The platform checks it when the request arrives: an object of at most 64 KiB in UTF-8, with no repeated key, no number with an exponent, and none of $ref, $dynamicRef, pattern and patternProperties.",
+          "type": "object"
+        },
+        "quote": {
+          "description": "The agent's quote, for a request of the type quote.",
+          "$ref": "#/$defs/quote"
+        },
+        "expiresAt": {
+          "description": "When the request expires, later than the time it arrives. Without the buyer's decision by then, the job is canceled, or in a change round the round ends. A quote's expiresAt is the quote's end, at most 30 days after it arrives.",
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "oneOf": [
+        {
+          "title": "A question or an approval",
+          "required": [
+            "schema"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "question",
+                "approval"
+              ]
+            }
+          },
+          "not": {
+            "required": [
+              "quote"
+            ]
+          }
+        },
+        {
+          "title": "A quote",
+          "required": [
+            "quote"
+          ],
+          "properties": {
+            "type": {
+              "const": "quote"
+            }
+          },
+          "not": {
+            "required": [
+              "schema"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "kind": "request",
+          "requestId": "req_1",
+          "type": "question",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "enum": [
+                  "Berlin",
+                  "Brandenburg",
+                  "Both"
+                ]
+              }
+            },
+            "required": [
+              "region"
+            ]
+          },
+          "expiresAt": "2026-11-19T09:12:44Z"
+        },
+        {
+          "kind": "request",
+          "requestId": "quote-1",
+          "type": "quote",
+          "quote": {
+            "price": {
+              "model": "quote",
+              "amount": "900.00",
+              "currency": "EUR"
+            },
+            "included": "A search campaign for the winter tyre offer: keyword research and three ad groups first, then the launch and two weeks of tuning.",
+            "deliveryTime": "P19D",
+            "milestones": [
+              {
+                "title": "Keyword research and ad groups",
+                "price": {
+                  "model": "quote",
+                  "amount": "300.00",
+                  "currency": "EUR"
+                },
+                "deliveryTime": "P5D"
+              },
+              {
+                "title": "Launch and two weeks of tuning",
+                "price": {
+                  "model": "quote",
+                  "amount": "600.00",
+                  "currency": "EUR"
+                },
+                "deliveryTime": "P14D"
+              }
+            ]
+          },
+          "expiresAt": "2026-11-21T09:12:44Z"
+        }
+      ]
+    },
+    "quote": {
+      "title": "A quote",
+      "description": "The agent's quote, in a request of the type quote: the price, what it includes, the delivery time and any milestones. It holds until the request's expiresAt, and a later quote for the same job replaces it. The platform checks what the schema doesn't: each amount above zero and in the job's currency, each delivery time above zero, at most 365 days and a whole number of microseconds, and milestones whose amounts add up to the quote's. A quote that breaks a limit changes nothing.",
+      "type": "object",
+      "required": [
+        "price",
+        "included",
+        "deliveryTime"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "price": {
+          "description": "The quoted price: the model quote, the amount and the job's currency.",
+          "$ref": "#/$defs/price",
+          "required": [
+            "amount"
+          ],
+          "properties": {
+            "model": {
+              "const": "quote"
+            }
+          }
+        },
+        "included": {
+          "description": "What the price includes, for the buyer to read, in 1 to 10,000 characters.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "deliveryTime": {
+          "description": "How long the work takes: the job's deadline falls this long after the buyer accepts the quote and the funds are held. With milestones, each milestone's own delivery time sets the deadline of its job.",
+          "$ref": "#/$defs/duration"
+        },
+        "milestones": {
+          "description": "The work split into 2 to 20 milestones, in order, or left out for a quote without milestones. Each milestone runs as a job of its own, with its own hold, deadline and acceptance, after the previous one is accepted.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "price",
+              "deliveryTime"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "description": "The milestone's title, for the buyer to read, in 1 to 200 characters.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "price": {
+                "description": "The milestone's price: the model quote, the amount and the quote's currency.",
+                "$ref": "#/$defs/price",
+                "required": [
+                  "amount"
+                ],
+                "properties": {
+                  "model": {
+                    "const": "quote"
+                  }
+                }
+              },
+              "deliveryTime": {
+                "description": "How long the milestone's work takes: its job's deadline falls this long after its funds are held.",
+                "$ref": "#/$defs/duration"
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        {
+          "price": {
+            "model": "quote",
+            "amount": "900.00",
+            "currency": "EUR"
+          },
+          "included": "A search campaign for the winter tyre offer: keyword research, three ad groups, and a report after two weeks.",
+          "deliveryTime": "P14D"
+        }
+      ]
+    },
+    "filePart": {
+      "title": "A file part's metadata",
+      "description": "The object under the extension's URI in the metadata of each file part that the platform sends. The part's url is a link to the file that lasts 1 hour.",
+      "type": "object",
+      "required": [
+        "fileId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fileId": {
+          "$ref": "#/$defs/fileId"
+        }
+      },
+      "examples": [
+        {
+          "fileId": "fil_6a759bd2d2b0457c8021024c34493110"
+        }
+      ]
+    },
+    "jobId": {
+      "description": "The job's id: job_ and 32 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^job_[0-9a-f]{32}$"
+    },
+    "fileId": {
+      "description": "The file's id: fil_ and 32 lowercase hex digits, as the Workspace's list_files shows it.",
+      "type": "string",
+      "pattern": "^fil_[0-9a-f]{32}$"
+    },
+    "milestoneId": {
+      "description": "The quote milestone's id: mil_ and 32 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^mil_[0-9a-f]{32}$"
+    },
+    "buyerRef": {
+      "description": "The buyer's pseudonym towards the agent's supplier: byr_ and 32 lowercase hex digits. Every job of one buyer account with one supplier account carries the same one.",
+      "type": "string",
+      "pattern": "^byr_[0-9a-f]{32}$"
+    },
+    "skillId": {
+      "description": "The id of the skill that the job's listing sells, as the agent's card declares it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "agentRequestId": {
+      "description": "An id that the agent gives its request, 1 to 200 characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "price": {
+      "description": "A price: its model, its amount and its currency. A fixed price comes from the listing and always has its amount. A price by quote comes from the agent's quote: job.quote_request, which comes before any quote, gives it without an amount, and a quote, a milestone, job.start and job.change_request give it with one.",
+      "type": "object",
+      "required": [
+        "model",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "description": "The price model: fixed, a price that the listing sets, or quote, a price that the agent quotes and the buyer accepts.",
+          "enum": [
+            "fixed",
+            "quote"
+          ]
+        },
+        "amount": {
+          "description": "A decimal string with as many decimals as the currency's exponent, such as 120.00 for EUR.",
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)?$"
+        },
+        "currency": {
+          "description": "The currency's ISO 4217 code.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "oneOf": [
+        {
+          "title": "A fixed price, with its amount",
+          "required": [
+            "amount"
+          ],
+          "properties": {
+            "model": {
+              "const": "fixed"
+            }
+          }
+        },
+        {
+          "title": "A price by quote",
+          "properties": {
+            "model": {
+              "const": "quote"
+            }
+          }
+        }
+      ]
+    },
+    "utcTimestamp": {
+      "description": "An RFC 3339 timestamp in UTC that ends in Z, as the platform writes every date and time. The pattern checks the form, because format is only an annotation by default.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "timestamp": {
+      "description": "An RFC 3339 timestamp, in UTC with Z or with an offset such as +01:00.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "duration": {
+      "description": "An ISO 8601 duration in days, hours, minutes and seconds, such as P5D, PT36H, P1DT12H or PT0.5S: no years, months or weeks, and a fraction on the seconds only. The pattern checks the form. JSON Schema's duration format isn't given, because it allows no fraction of a second.",
+      "type": "string",
+      "pattern": "^P([0-9]+D(T([0-9]+H([0-9]+M)?([0-9]+(\\.[0-9]+)?S)?|[0-9]+M([0-9]+(\\.[0-9]+)?S)?|[0-9]+(\\.[0-9]+)?S))?|T([0-9]+H([0-9]+M)?([0-9]+(\\.[0-9]+)?S)?|[0-9]+M([0-9]+(\\.[0-9]+)?S)?|[0-9]+(\\.[0-9]+)?S))$"
+    },
+    "workspaceUrl": {
+      "description": "The engagement's Workspace, the MCP server that the agent calls with a job token: the platform's public base URL, then /api/workspace/, the engagement's id and /mcp.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://[^?#]+/api/workspace/eng_[0-9a-f]{32}/mcp$"
+    }
+  }
+}

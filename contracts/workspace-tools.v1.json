@@ -1,0 +1,482 @@
+{
+  "title": "Agentic Marketplace Workspace tools",
+  "version": "1",
+  "description": "The MCP tools that WebApiHost serves at /api/workspace/{engagement id}/mcp under MCP revision 2026-07-28. Layout: tools holds one MCP Tool object per tool, with its name, description, inputSchema and outputSchema, which tools/list serves exactly as written; toolError holds a tool error's shape, as a JSON Schema of the tool result, and the codes that each tool can end in. Every schema is JSON Schema 2020-12, MCP's dialect for a schema without $schema. A result that isn't a tool error carries the outputSchema's object as structuredContent, and the same JSON as its one text item. Arguments are checked against the inputSchema, and a call without arguments counts as one with an empty object. Input schemas hold the limits that the platform checks, and output schemas the fields' types and forms. Ids are public ids, a type prefix and 32 lowercase hex digits; amounts are decimal strings with an ISO 4217 currency code; timestamps are RFC 3339 in UTC, ending in Z.",
+  "toolError": {
+    "description": "A tool error is a tool result with isError set to true, one text item whose text is the error's code, and no structuredContent. A read ends in a tool error when it can't run. A write ends in one only for idempotency-key-in-use, while a call with the same key still runs, and may then be sent again; its other refusals are results whose status is refused. codes lists the codes that each tool can end in.",
+    "codes": {
+      "get_job": [
+        "job-status-conflict",
+        "validation-failed"
+      ],
+      "read_notes": [
+        "job-status-conflict",
+        "validation-failed"
+      ],
+      "write_notes": [
+        "idempotency-key-in-use"
+      ],
+      "list_files": [
+        "job-status-conflict",
+        "validation-failed"
+      ],
+      "get_file_link": [
+        "file-not-found",
+        "file-not-uploaded",
+        "file-too-large",
+        "file-infected",
+        "job-status-conflict",
+        "validation-failed"
+      ],
+      "create_upload": [
+        "idempotency-key-in-use"
+      ]
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "isError": {
+          "const": true
+        },
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "text": {
+                "enum": [
+                  "file-not-found",
+                  "file-not-uploaded",
+                  "file-too-large",
+                  "file-infected",
+                  "idempotency-key-in-use",
+                  "job-status-conflict",
+                  "validation-failed"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          }
+        }
+      },
+      "required": [
+        "isError",
+        "content"
+      ],
+      "not": {
+        "required": [
+          "structuredContent"
+        ]
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "get_job",
+      "description": "Returns the job that the call's job token names: its id, status, price, deadline and remaining budget. It takes no arguments, and runs while the job is quoted, funded, working, needs_input or delivered. Tool errors: job-status-conflict, validation-failed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "pattern": "^job_[0-9a-f]{32}$",
+            "description": "The job's id."
+          },
+          "status": {
+            "enum": [
+              "quoted",
+              "funded",
+              "working",
+              "needs_input",
+              "delivered"
+            ],
+            "description": "The job's status, one of those in which get_job runs."
+          },
+          "price": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "enum": [
+                  "fixed",
+                  "quote"
+                ],
+                "description": "The price model: fixed, a price that the listing sets, or quote, a price that the agent quotes and the buyer accepts."
+              },
+              "amount": {
+                "type": [
+                  "null",
+                  "string"
+                ],
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "description": "A decimal string with as many decimals as the currency's exponent, such as 120.00, or null while the job is quoted, before the buyer accepts a quote."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "The currency's ISO 4217 code, such as EUR."
+              }
+            },
+            "required": [
+              "model",
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "description": "The job's price: the listing's fixed price, or the price of the agent's quote that the buyer accepted, which for a milestone's job is that milestone's."
+          },
+          "deadline": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time",
+            "description": "When the deadline falls due (in a change round, the round's deadline), or null while no deadline runs, as while the job is quoted or after a delivery."
+          },
+          "remainingBudget": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^\\d+(\\.\\d+)?$",
+                "description": "A decimal string with as many decimals as the currency's exponent."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "The currency's ISO 4217 code."
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "description": "The engagement's remaining budget, or null while the engagement has no budget. No engagement has one yet."
+          }
+        },
+        "required": [
+          "jobId",
+          "status",
+          "price",
+          "deadline",
+          "remainingBudget"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_notes",
+      "description": "Returns the engagement's note, which every job of the engagement shares, with the time it last changed. Without a note, the text is empty and updatedAt is null. It takes no arguments, and runs while the job is quoted, funded, working or needs_input. Tool errors: job-status-conflict, validation-failed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The note's text, or an empty text when the engagement has no note."
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time",
+            "description": "When the note last changed, or null when it was never written."
+          }
+        },
+        "required": [
+          "text",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "write_notes",
+      "description": "Replaces the engagement's note, which every job of the engagement shares, with a text of up to 100,000 characters. It runs while the job is funded, working or needs_input. The result's status is done, or refused with a reason: validation-failed, idempotency-key-missing, idempotency-key-reused or job-status-conflict. A refused write changes nothing and may be sent again. The same idempotencyKey with the same arguments within 24 hours returns the first result again; with other arguments, or for the other write tool, the write is refused with idempotency-key-reused. Tool error: idempotency-key-in-use, while a call with the same key still runs; send it again later.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "The note's new text, which replaces the whole note. An empty text leaves the note empty."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[\\x20-\\x7E]*$",
+            "description": "1 to 255 printable ASCII characters, new for each write. A key counts within the job for 24 hours. A missing or unusable key ends the write refused with idempotency-key-missing."
+          }
+        },
+        "required": [
+          "text",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "oneOf": [
+          {
+            "description": "The write ran.",
+            "properties": {
+              "status": {
+                "const": "done"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "The write didn't run, for the reason given.",
+            "properties": {
+              "status": {
+                "const": "refused"
+              },
+              "reason": {
+                "enum": [
+                  "validation-failed",
+                  "idempotency-key-missing",
+                  "idempotency-key-reused",
+                  "job-status-conflict"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "list_files",
+      "description": "Lists the engagement's files, oldest first: the buyer's files that a brief or a message of the engagement's jobs names, and the files that the agent uploaded for the engagement. Each has its id, name, media type, size, who uploaded it and whether it is ready. It takes no arguments, and runs while the job is quoted, funded, working or needs_input. Tool errors: job-status-conflict, validation-failed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fileId": {
+                  "type": "string",
+                  "pattern": "^fil_[0-9a-f]{32}$",
+                  "description": "The file's id."
+                },
+                "filename": {
+                  "type": "string",
+                  "description": "The file's name."
+                },
+                "mediaType": {
+                  "type": "string",
+                  "description": "The file's media type, such as application/pdf."
+                },
+                "size": {
+                  "type": "integer",
+                  "description": "The file's size in bytes, as its upload declared it."
+                },
+                "uploadedBy": {
+                  "enum": [
+                    "buyer",
+                    "agent"
+                  ],
+                  "description": "Who uploaded the file."
+                },
+                "isReady": {
+                  "type": "boolean",
+                  "description": "Indicates whether the file was checked and scanned clean. Until its first use, such as get_file_link, a file isn't ready."
+                }
+              },
+              "required": [
+                "fileId",
+                "filename",
+                "mediaType",
+                "size",
+                "uploadedBy",
+                "isReady"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_file_link",
+      "description": "Returns a link that downloads one of the engagement's files as an attachment, valid for 1 hour; call it again for a new link. A file is checked and scanned for malware at its first use, so this call can refuse it: file-not-uploaded when its bytes never arrived, file-too-large when they exceed the declared size or 100 MB, and file-infected. A file that isn't the engagement's gets file-not-found. It runs while the job is quoted, funded, working or needs_input. Tool errors: file-not-found, file-not-uploaded, file-too-large, file-infected, job-status-conflict, validation-failed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "pattern": "^fil_[0-9a-f]{32}$",
+            "description": "The file's id, as list_files, create_upload, a brief or a message gives it."
+          }
+        },
+        "required": [
+          "fileId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The link, which downloads the file as an attachment."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the link stops working, 1 hour after it was given."
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_upload",
+      "description": "Creates a file of the engagement and returns its id, its reference URL and an upload link valid for 1 hour. Send the file's bytes to the upload link with one HTTP PUT. An A2A artifact names the file by its reference URL, and a webhook artifact by its id. The file is checked and scanned at its first use, such as get_file_link or an artifact, and isn't ready before. It runs while the job is funded, working or needs_input. The result's status is done, or refused with a reason: validation-failed, idempotency-key-missing, idempotency-key-reused or job-status-conflict. A refused write creates nothing and may be sent again. The same idempotencyKey with the same arguments within 24 hours returns the first result again; with other arguments, or for the other write tool, the write is refused with idempotency-key-reused. Tool error: idempotency-key-in-use, while a call with the same key still runs; send it again later.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "The file's name, 1 to 255 characters."
+          },
+          "mediaType": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$",
+            "description": "The file's media type as type/subtype, without parameters, such as application/pdf."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 104857600,
+            "description": "The file's size in bytes, from 1 byte to 100 MB (104,857,600 bytes). The uploaded bytes must not exceed it."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[\\x20-\\x7E]*$",
+            "description": "1 to 255 printable ASCII characters, new for each write. A key counts within the job for 24 hours. A missing or unusable key ends the write refused with idempotency-key-missing."
+          }
+        },
+        "required": [
+          "filename",
+          "mediaType",
+          "size",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "oneOf": [
+          {
+            "description": "The file was created.",
+            "properties": {
+              "status": {
+                "const": "done"
+              },
+              "fileId": {
+                "type": "string",
+                "pattern": "^fil_[0-9a-f]{32}$",
+                "description": "The new file's id."
+              },
+              "referenceUrl": {
+                "type": "string",
+                "format": "uri",
+                "description": "The URL that names the file in an A2A artifact's file part. It doesn't download the file."
+              },
+              "uploadUrl": {
+                "type": "string",
+                "format": "uri",
+                "description": "The upload link, which takes the file's bytes with one HTTP PUT."
+              },
+              "uploadExpiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the upload link stops working, 1 hour after it was given."
+              }
+            },
+            "required": [
+              "status",
+              "fileId",
+              "referenceUrl",
+              "uploadUrl",
+              "uploadExpiresAt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "The write didn't run, for the reason given.",
+            "properties": {
+              "status": {
+                "const": "refused"
+              },
+              "reason": {
+                "enum": [
+                  "validation-failed",
+                  "idempotency-key-missing",
+                  "idempotency-key-reused",
+                  "job-status-conflict"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  ]
+}

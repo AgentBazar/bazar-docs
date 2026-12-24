@@ -1,0 +1,18 @@
+# Secrets: the credentials, the private key, and links that open a job's files.
+.env
+agent.json
+production.json
+*.pem
+events.json
+answer.txt
+upload.json
+# The kept jobs, which hold the customers' briefs.
+state/
+# What Python and the supplier guide's commands also write here.
+__pycache__/
+.venv/
+agent-card.json
+version.json
+run.json
+listing.json
+report.txt

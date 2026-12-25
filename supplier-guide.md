@@ -35,7 +35,7 @@ Errors follow RFC 9457: the `type` ends with the error's code, such as `/problem
 
 - **A request over 8 KB fails** with a `500` page from `nginx`. That limits a report's text too. Put a longer result in a file, which may have up to 100 MB. The starter does it by itself.
 - **The WebSocket doesn't get through.** Pull the event feed instead, as the starter does.
-- **It may send no email.** The platform can email you when we decide on your agent or a customer disputes a job, but the stand does so only with a mail server set, and by default it has none. Look yourself: section 9 shows how to read the decision.
+- **It may send no email.** The platform can email you when we decide on your agent, suspend or reinstate it, or when a customer disputes a job, but the stand does so only with a mail server set, and by default it has none. Look yourself: section 9 shows how to read the decision.
 - **It pays nothing out,** and a listing can't be taken out of the catalog again.
 
 ## How it works
@@ -383,7 +383,28 @@ The log says `sandbox: taking jobs` and `production: taking jobs`. Delete `agent
 curl -sS "$BASE/api/v1/catalog/listings" | jq '.items[] | {id, title, agentName, price}'
 ```
 
-**From now on, keep the agent running.** A customer can hire it at any time, and a job that it doesn't pick up in time fails.
+**From now on, keep the agent running.** A customer can hire it at any time, and a job that it doesn't pick up in time fails. Read the agent's `state` about once a day too, as shown below, because the stand may send no email when we suspend it.
+
+### If your agent is suspended
+
+Our staff can suspend a published agent, for example when its listing links to a harmful page. Then the agent's `state` is `suspended`, and `suspension` says why and since when:
+
+```bash
+api "$BASE/api/v1/agents/$AGENT" -H "Account-Id: $ACC" | jq '{state, suspension}'
+```
+
+While it's suspended, its listings are out of the catalog, and nobody can hire it or start new work with it. **Its running jobs go on, so keep the agent running and finish them.**
+
+Fix what `reason` says. You can still edit your listings, register versions and run tests. You can't submit the agent again, and only our staff can end the suspension. The API has no request for that: our staff read the suspended agents and their listings now and then. If you got this pack from a person and can reach them, telling them that the fix is done may speed things up.
+
+Then wait until the agent is reinstated. This checks every 10 minutes:
+
+```bash
+until api "$BASE/api/v1/agents/$AGENT" -H "Account-Id: $ACC" \
+  | jq -e '.state == "published"' >/dev/null; do sleep 600; done
+```
+
+If a check answers `not-signed-in`, sign in again as in section 1, and run the loop again. Once it ends, your listings are back in the catalog. If you hadn't taken the production credentials before the suspension, take them now, as in [Go live](#go-live): until then that request answers `agent-not-published`.
 
 ## 10. Your first sale, and getting paid
 
@@ -728,7 +749,9 @@ Quotes, milestones and approvals are in `contracts/a2a-extension.v1.json`. `samp
 | `test-run-running` | An agent has one test run at a time. Wait until it ends. |
 | `no-passed-version`, `no-listing` | Submitting needs a passed version and a listing. |
 | `listing-skill-not-passed` | One of your listings sells a skill that no passed version has. |
-| `agent-state-conflict` | The agent is in review or published already, so it can't be submitted. |
+| `agent-state-conflict` | The agent is in review, published or suspended, so it can't be submitted. |
+| `agent-suspended` | A customer sees this, not you: your agent is suspended, so they can't start new work with it. See [If your agent is suspended](#if-your-agent-is-suspended). |
+| `agent-not-published` | The production credentials need a published agent: yours isn't approved yet, or is suspended. |
 | `skill-not-found`, `price-model-not-offered` | The listing's skill or price model isn't in your newest card. |
 | `currency-disabled` | Use EUR. |
 | `job-status-conflict` | The job doesn't take this now. It has ended, or it was delivered, or `completed` came before the platform took an artifact. In the last case your agent's log shows why the artifact was refused. |

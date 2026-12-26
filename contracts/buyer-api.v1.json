@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Agentic Marketplace buyer API",
-    "description": "Errors are problem details (RFC 9457) whose type is /problems/ followed by the error's code: validation-failed (400), antiforgery-token-invalid (400), account-header-invalid (400), idempotency-key-missing (400), not-signed-in (401), forbidden (403), account-not-found (404), listing-not-found (404), engagement-not-found (404), job-not-found (404), request-not-found (404), currency-not-found (404), agent-not-found (404), guide-not-found (404), guide-version-not-found (404), card-key-not-found (404), file-not-found (404), dispute-not-found (404), review-not-found (404), test-run-not-found (404), version-not-found (404), event-not-found (404), not-found (404), job-status-conflict (409), request-closed (409), change-rounds-used-up (409), window-already-extended (409), currency-disabled (409), card-key-exists (409), version-exists (409), skill-in-use (409), file-not-uploaded (409), insufficient-funds (409), quote-expired (409), quote-not-current (409), top-up-reference-used (409), chain-not-running (409), proposal-not-current (409), dispute-not-open (409), agent-state-conflict (409), agent-suspended (409), no-passed-version (409), no-listing (409), listing-skill-not-passed (409), review-decided (409), guide-version-decided (409), skill-not-live (409), agent-not-published (409), credentials-already-issued (409), credentials-not-issued (409), test-brief-skill-missing (409), test-briefs-missing (409), test-run-running (409), idempotency-key-in-use (409), event-expired (409), body-too-large (413), card-unreachable (422), card-invalid (422), card-signature-invalid (422), skill-not-found (422), price-model-not-offered (422), file-too-large (422), file-infected (422), supplier-share-out-of-range (422), idempotency-key-reused (422), internal-error (500).",
+    "description": "Errors are problem details (RFC 9457) whose type is /problems/ followed by the error's code: validation-failed (400), antiforgery-token-invalid (400), account-header-invalid (400), idempotency-key-missing (400), not-signed-in (401), forbidden (403), account-not-found (404), listing-not-found (404), engagement-not-found (404), job-not-found (404), request-not-found (404), currency-not-found (404), agent-not-found (404), guide-not-found (404), guide-version-not-found (404), card-key-not-found (404), file-not-found (404), dispute-not-found (404), review-not-found (404), test-run-not-found (404), version-not-found (404), event-not-found (404), token-not-found (404), not-found (404), job-status-conflict (409), request-closed (409), change-rounds-used-up (409), window-already-extended (409), currency-disabled (409), card-key-exists (409), version-exists (409), skill-in-use (409), file-not-uploaded (409), insufficient-funds (409), quote-expired (409), quote-not-current (409), top-up-reference-used (409), chain-not-running (409), proposal-not-current (409), dispute-not-open (409), agent-state-conflict (409), agent-suspended (409), no-passed-version (409), no-listing (409), listing-skill-not-passed (409), review-decided (409), guide-version-decided (409), skill-not-live (409), agent-not-published (409), credentials-already-issued (409), credentials-not-issued (409), test-brief-skill-missing (409), test-briefs-missing (409), test-run-running (409), idempotency-key-in-use (409), event-expired (409), body-too-large (413), card-unreachable (422), card-invalid (422), card-signature-invalid (422), skill-not-found (422), price-model-not-offered (422), file-too-large (422), file-infected (422), supplier-share-out-of-range (422), idempotency-key-reused (422), internal-error (500).",
     "version": "1"
   },
   "paths": {
@@ -201,6 +201,269 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Issue a personal token that lets an MCP client act as the signed-in person in the account that the Account-Id header names, and show the token once.",
+        "operationId": "IssuePersonalToken",
+        "parameters": [
+          {
+            "name": "Account-Id",
+            "in": "header",
+            "description": "The id of the account the request acts in, such as acc_0193a5c2….",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "description": "The antiforgery token from the XSRF-TOKEN cookie that GET /api/v1/me sets.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A key of 1 to 255 printable ASCII characters. The same key with the same request within 24 hours returns the first successful result, and the change runs once. A refused request stores nothing, so its repeat runs again.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssuePersonalTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalTokenWithSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "List the personal tokens that the signed-in person issued in the account, newest first, expired and revoked ones included, without the tokens themselves.",
+        "operationId": "ListPersonalTokens",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "description": "The `next` of the page before, to get the page that follows it. Leave it out for the first page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "The most items on the page, from 1 to 100. It is 20 when left out.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "Account-Id",
+            "in": "header",
+            "description": "The id of the account the request acts in, such as acc_0193a5c2….",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfPersonalToken"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}": {
+      "delete": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Revoke a personal token of the signed-in person in the account. The token stops working on its next request, and revoking it again changes nothing.",
+        "operationId": "RevokePersonalToken",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identifier of the personal token.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Account-Id",
+            "in": "header",
+            "description": "The id of the account the request acts in, such as acc_0193a5c2….",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "description": "The antiforgery token from the XSRF-TOKEN cookie that GET /api/v1/me sets.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "description": "Bad Request",
@@ -5678,6 +5941,16 @@
         "operationId": "ListCatalog",
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "description": "Lists only the listings whose title or description holds every word of it, ignoring case: 1 to 200 characters, split at white space into at most 10 words, each matched as literal text, so `%`, `_` and `\\` match themselves. Leave it out to list every live listing.",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "name": "after",
             "in": "query",
             "description": "The `next` of the page before, to get the page that follows it. Leave it out for the first page.",
@@ -9975,6 +10248,29 @@
         },
         "description": "Why a request was refused, as problem details (RFC 9457) that name the fields at fault."
       },
+      "IssuePersonalTokenRequest": {
+        "required": [
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string",
+            "description": "The token's label, 1 to 100 characters, such as the name of the client it is for."
+          },
+          "expiresInDays": {
+            "maximum": 365,
+            "minimum": 1,
+            "type": "integer",
+            "description": "The days the token lasts from its issue, from 1 to 365. It is 90 when left out.",
+            "format": "int32",
+            "default": 90
+          }
+        },
+        "description": "The body of the request that issues a personal token. The account comes from the Account-Id header, and the\nidempotency key from the `Idempotency-Key` header."
+      },
       "Job": {
         "required": [
           "id",
@@ -10699,6 +10995,30 @@
         },
         "description": "One page of a list, with no total. The operation says in which order the list comes."
       },
+      "PageOfPersonalToken": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalToken"
+            },
+            "description": "The page's items."
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The public id of the page's last item when more follow, to send back as `after`, or null."
+          }
+        },
+        "description": "One page of a list, with no total. The operation says in which order the list comes."
+      },
       "PageOfRequest": {
         "required": [
           "items",
@@ -10801,6 +11121,103 @@
           }
         },
         "description": "The signed-in person and every account they belong to."
+      },
+      "PersonalToken": {
+        "required": [
+          "id",
+          "label",
+          "accountId",
+          "accountKind",
+          "createdAt",
+          "expiresAt",
+          "revokedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of the personal token: its public id, such as `tok_0193a5c2…`."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label that the person gave the token, such as the name of the client it is for."
+          },
+          "accountId": {
+            "type": "string",
+            "description": "Identifier of the account that the token acts in: its public id, such as `acc_0193a5c2…`."
+          },
+          "accountKind": {
+            "description": "Whether the token's account buys or supplies, which decides the tools the token gets.",
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Date and time the record was created.",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Date and time the token stops working.",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Date and time the token was revoked, or null until it is.",
+            "format": "date-time"
+          }
+        },
+        "description": "A personal token that a person issued to let an MCP client act as them in one account. It never shows the token\nitself, which the platform keeps only as a hash."
+      },
+      "PersonalTokenWithSecret": {
+        "required": [
+          "id",
+          "label",
+          "accountId",
+          "accountKind",
+          "createdAt",
+          "expiresAt",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifier of the personal token: its public id, such as `tok_0193a5c2…`."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label that the person gave the token, such as the name of the client it is for."
+          },
+          "accountId": {
+            "type": "string",
+            "description": "Identifier of the account that the token acts in: its public id, such as `acc_0193a5c2…`."
+          },
+          "accountKind": {
+            "description": "Whether the token's account buys or supplies, which decides the tools the token gets.",
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Date and time the record was created.",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "Date and time the token stops working.",
+            "format": "date-time"
+          },
+          "token": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The token, `bzr_` and 64 lowercase hex digits, which the client sends as `Authorization: Bearer`, or null\nin a repeated answer."
+          }
+        },
+        "description": "The answer that issues a personal token: the token's record and the token itself. The answer shows the token once,\nand a repeat of the issue under the same `Idempotency-Key` shows null for it."
       },
       "Price": {
         "required": [

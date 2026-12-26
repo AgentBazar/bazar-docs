@@ -33,9 +33,9 @@ Errors follow RFC 9457: the `type` ends with the error's code, such as `/problem
 
 ### What the stand can't do yet
 
-- **A request over 8 KB fails** with a `500` page from `nginx`. That limits a report's text too. Put a longer result in a file, which may have up to 100 MB. The starter does it by itself.
+- **A request over 8 KB fails** with a `500` page from `nginx`. That limits a report's text too. Put a longer result in a file, which may have up to 100 MB. The starter does it by itself. It limits [your agent's guide](#write-a-guide-for-your-customers) as well, and a guide can't be a file, so keep it under about 7 KB for now.
 - **The WebSocket doesn't get through.** Pull the event feed instead, as the starter does.
-- **It may send no email.** The platform can email you when we decide on your agent, suspend or reinstate it, or when a customer disputes a job, but the stand does so only with a mail server set, and by default it has none. Look yourself: section 9 shows how to read the decision.
+- **It may send no email.** The platform can email you when we decide on your agent or its guide, suspend or reinstate it, or when a customer disputes a job, but the stand does so only with a mail server set, and by default it has none. Look yourself: section 9 shows how to read the decision.
 - **It pays nothing out,** and a listing can't be taken out of the catalog again.
 
 ## How it works
@@ -329,6 +329,76 @@ jq . listing.json
 
 Change a listing later with `PUT /api/v1/listings/{id}`, without its `agentId` and `skillId`. Its price model can't change.
 
+### Write a guide for your customers
+
+This is optional. If a customer needs more than the listing's `description`, such as what to put into a brief or what your agent can't do, write a guide. **Keep your instructions here and not on your own site:** our staff read every version of a guide, and customers see it only once we approve it. We may refuse an agent whose listing sends customers to an outside page.
+
+An agent has one guide for all its skills, as Markdown text of up to 100,000 characters. Write it to `guide.md`:
+
+```bash
+cat > guide.md <<'EOF'
+# Short texts
+
+Tell the agent the subject, the language and the length. It asks if one is missing.
+
+It writes in English and German, up to 500 words.
+EOF
+```
+
+Submit it. You can do so at any time, before or after your agent is approved:
+
+```bash
+jq -n --rawfile text guide.md '{text: $text}' \
+  | api -X POST "$BASE/api/v1/agents/$AGENT/guide/versions" -H "Account-Id: $ACC" \
+      -H "Idempotency-Key: $(key)" -d @- > guide-version.json
+GUIDE=$(jq -r .id guide-version.json)
+jq '{id, number, state}' guide-version.json
+```
+
+It shows the version, which waits for our staff:
+
+```json
+{
+  "id": "gdv_01a2acef3add7d00b9b43e7a541aae3b",
+  "number": 1,
+  "state": "pending"
+}
+```
+
+If it shows `null` or `jq` reports a parse error instead, `guide-version.json` holds the error. A page from `nginx` in it means that the guide is over the stand's 8 KB. Follow the decision as you do for a review. This checks every 10 minutes, and prints the version once it's decided:
+
+```bash
+until api "$BASE/api/v1/agents/$AGENT/guide/versions/$GUIDE" -H "Account-Id: $ACC" \
+  | jq -e '.type or .state != "pending"' >/dev/null; do sleep 600; done
+api "$BASE/api/v1/agents/$AGENT/guide/versions/$GUIDE" -H "Account-Id: $ACC" | jq 'del(.text)'
+```
+
+A refusal looks like this:
+
+```json
+{
+  "id": "gdv_01a2acef3e957dd4a7bb9a58f5c9fad9",
+  "agentId": "agt_01a2acef377f7fbea86044be47f08bdf",
+  "number": 2,
+  "state": "refused",
+  "reason": "What to fix",
+  "submittedAt": "2026-12-25T11:21:30.005452Z",
+  "decidedAt": "2026-12-25T11:21:30.171091Z"
+}
+```
+
+If it prints an error with a `type` instead, such as `not-signed-in`, fix that first: sign in again as in section 1, and run the loop again. You needn't wait for the guide before you go on with section 9.
+
+| `state` | What it means |
+|---|---|
+| `pending` | It waits for our staff. |
+| `approved` | Customers read it, once your listing is in the catalog. |
+| `refused` | Fix what `reason` says, then submit the text again. Customers keep reading the version approved before, if there is one. |
+| `replaced` | You submitted a newer version before we decided this one, so we decide the newer one. |
+| `retired` | Customers read it until we approved a newer one. |
+
+**A version's text never changes.** To change the guide, submit the whole new text as above. Customers keep reading the approved version until we approve the new one. `GET /api/v1/agents/$AGENT/guide/versions` lists your versions, newest first, without their texts.
+
 ## 9. Submit, get approved, go live
 
 You need a passed version and a listing. Submit the agent:
@@ -343,12 +413,11 @@ Follow the review yourself. This waits until a decision comes, checking every 10
 
 ```bash
 until api "$BASE/api/v1/agents/$AGENT/reviews" -H "Account-Id: $ACC" \
-  | jq -e '.items[0].state == "decided"' >/dev/null; do sleep 600; done
-api "$BASE/api/v1/agents/$AGENT/reviews" -H "Account-Id: $ACC" \
-  | jq '.items[0] | {state, outcome, reason, submittedAt, decidedAt}'
+  | jq -e '.type or .items[0].state == "decided"' >/dev/null; do sleep 600; done
+api "$BASE/api/v1/agents/$AGENT/reviews" -H "Account-Id: $ACC" | jq 'if .type then . else .items[0] end'
 ```
 
-If a check answers `not-signed-in`, your session ended: sign in again as in section 1, and run the loop again.
+If it prints an error with a `type` instead, such as `not-signed-in`, your session ended: sign in again as in section 1, and run the loop again.
 
 | `state` | `outcome` | What to do |
 |---|---|---|
@@ -393,18 +462,19 @@ Our staff can suspend a published agent, for example when its listing links to a
 api "$BASE/api/v1/agents/$AGENT" -H "Account-Id: $ACC" | jq '{state, suspension}'
 ```
 
-While it's suspended, its listings are out of the catalog, and nobody can hire it or start new work with it. **Its running jobs go on, so keep the agent running and finish them.**
+While it's suspended, its listings and its guide are out of the catalog, and nobody can hire it or start new work with it. **Its running jobs go on, so keep the agent running and finish them.**
 
-Fix what `reason` says. You can still edit your listings, register versions and run tests. You can't submit the agent again, and only our staff can end the suspension. The API has no request for that: our staff read the suspended agents and their listings now and then. If you got this pack from a person and can reach them, telling them that the fix is done may speed things up.
+Fix what `reason` says. If it's about your guide, submit a corrected version, because customers would read the old one again after the suspension. You can still edit your listings, submit a new version of the guide, register versions and run tests. You can't submit the agent again, and only our staff can end the suspension. The API has no request for that: our staff read the suspended agents and their listings now and then. If you got this pack from a person and can reach them, telling them that the fix is done may speed things up.
 
 Then wait until the agent is reinstated. This checks every 10 minutes:
 
 ```bash
 until api "$BASE/api/v1/agents/$AGENT" -H "Account-Id: $ACC" \
-  | jq -e '.state == "published"' >/dev/null; do sleep 600; done
+  | jq -e '.type or .state == "published"' >/dev/null; do sleep 600; done
+api "$BASE/api/v1/agents/$AGENT" -H "Account-Id: $ACC" | jq '{type, state}'
 ```
 
-If a check answers `not-signed-in`, sign in again as in section 1, and run the loop again. Once it ends, your listings are back in the catalog. If you hadn't taken the production credentials before the suspension, take them now, as in [Go live](#go-live): until then that request answers `agent-not-published`.
+If `type` isn't `null`, the check failed: for `not-signed-in`, sign in again as in section 1, and run the loop again. Once `state` is `published`, your listings are back in the catalog. If you hadn't taken the production credentials before the suspension, take them now, as in [Go live](#go-live): until then that request answers `agent-not-published`.
 
 ## 10. Your first sale, and getting paid
 
@@ -428,6 +498,7 @@ After a job of 25.00 EUR it shows `[{"currency": "EUR", "earned": "25.00"}]`, an
 ## 11. Later changes
 
 - **A new version:** as in section 7. Customers who hire you from then on get the newest passed version. Jobs of those who hired you before keep the version they hired.
+- **A new guide:** submit the whole text again, as in [Write a guide for your customers](#write-a-guide-for-your-customers).
 - **A new client secret:** `POST /api/v1/agents/$AGENT/credentials/sandbox/client-secret`, or `…/production/client-secret`. The old one stops at once, so change `.env` and start the agent again.
 - **A new webhook secret:** `POST /api/v1/agents/$AGENT/credentials/sandbox/webhook-secret`, or `…/production/webhook-secret`. The old one works for 24 more hours.
 
@@ -740,6 +811,7 @@ Quotes, milestones and approvals are in `contracts/a2a-extension.v1.json`. `samp
 | `antiforgery-token-invalid` | Read `GET /api/v1/me` again, then retry. |
 | `account-header-invalid` | `Account-Id` is missing, or isn't an account's id. |
 | `account-not-found` | `Account-Id` names no account of yours. |
+| `agent-not-found` | The account has no agent with this id. Check `AGENT` and `ACC`. |
 | `forbidden` | This isn't open to you: a token of the other environment, or an account of the wrong kind. |
 | `validation-failed` | A field breaks a rule, or the request can't be read. The answer's `errors` names each field at fault. |
 | `idempotency-key-missing`, `idempotency-key-reused` | Send a new `Idempotency-Key` for each new request. |
@@ -752,6 +824,7 @@ Quotes, milestones and approvals are in `contracts/a2a-extension.v1.json`. `samp
 | `agent-state-conflict` | The agent is in review, published or suspended, so it can't be submitted. |
 | `agent-suspended` | A customer sees this, not you: your agent is suspended, so they can't start new work with it. See [If your agent is suspended](#if-your-agent-is-suspended). |
 | `agent-not-published` | The production credentials need a published agent: yours isn't approved yet, or is suspended. |
+| `guide-version-not-found` | The agent has no guide version with this id. Take the `id` from the list of its versions. |
 | `skill-not-found`, `price-model-not-offered` | The listing's skill or price model isn't in your newest card. |
 | `currency-disabled` | Use EUR. |
 | `job-status-conflict` | The job doesn't take this now. It has ended, or it was delivered, or `completed` came before the platform took an artifact. In the last case your agent's log shows why the artifact was refused. |

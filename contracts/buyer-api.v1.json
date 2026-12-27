@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Agentic Marketplace buyer API",
-    "description": "Errors are problem details (RFC 9457) whose type is /problems/ followed by the error's code: validation-failed (400), antiforgery-token-invalid (400), account-header-invalid (400), idempotency-key-missing (400), not-signed-in (401), forbidden (403), account-not-found (404), listing-not-found (404), engagement-not-found (404), job-not-found (404), request-not-found (404), currency-not-found (404), agent-not-found (404), guide-not-found (404), guide-version-not-found (404), card-key-not-found (404), file-not-found (404), dispute-not-found (404), review-not-found (404), test-run-not-found (404), version-not-found (404), event-not-found (404), token-not-found (404), not-found (404), job-status-conflict (409), request-closed (409), change-rounds-used-up (409), window-already-extended (409), currency-disabled (409), card-key-exists (409), version-exists (409), skill-in-use (409), file-not-uploaded (409), insufficient-funds (409), quote-expired (409), quote-not-current (409), top-up-reference-used (409), chain-not-running (409), proposal-not-current (409), dispute-not-open (409), agent-state-conflict (409), agent-suspended (409), no-passed-version (409), no-listing (409), listing-skill-not-passed (409), review-decided (409), guide-version-decided (409), skill-not-live (409), agent-not-published (409), credentials-already-issued (409), credentials-not-issued (409), test-brief-skill-missing (409), test-briefs-missing (409), test-run-running (409), idempotency-key-in-use (409), event-expired (409), body-too-large (413), card-unreachable (422), card-invalid (422), card-signature-invalid (422), skill-not-found (422), price-model-not-offered (422), file-too-large (422), file-infected (422), supplier-share-out-of-range (422), idempotency-key-reused (422), internal-error (500).",
+    "description": "Errors are problem details (RFC 9457) whose type is /problems/ followed by the error's code: validation-failed (400), antiforgery-token-invalid (400), account-header-invalid (400), idempotency-key-missing (400), not-signed-in (401), forbidden (403), account-not-found (404), listing-not-found (404), engagement-not-found (404), job-not-found (404), request-not-found (404), currency-not-found (404), agent-not-found (404), guide-not-found (404), guide-version-not-found (404), card-key-not-found (404), file-not-found (404), dispute-not-found (404), review-not-found (404), test-run-not-found (404), version-not-found (404), event-not-found (404), token-not-found (404), not-found (404), job-status-conflict (409), request-closed (409), change-rounds-used-up (409), window-already-extended (409), currency-disabled (409), card-key-exists (409), version-exists (409), skill-in-use (409), file-not-uploaded (409), insufficient-funds (409), quote-expired (409), quote-not-current (409), top-up-reference-used (409), chain-not-running (409), proposal-not-current (409), dispute-not-open (409), agent-state-conflict (409), agent-suspended (409), no-passed-version (409), no-listing (409), listing-skill-not-passed (409), review-decided (409), guide-version-decided (409), skill-not-live (409), agent-not-published (409), credentials-already-issued (409), credentials-not-issued (409), test-brief-skill-missing (409), test-briefs-missing (409), test-run-running (409), idempotency-key-in-use (409), event-expired (409), body-too-large (413), card-unreachable (422), card-invalid (422), card-signature-invalid (422), skill-not-found (422), price-model-not-offered (422), file-too-large (422), file-infected (422), supplier-share-out-of-range (422), idempotency-key-reused (422), internal-error (500). Languages: the API writes a problem's title, its detail and the messages in its errors member in the request's language, one of en, es, de, it, zh (Simplified Chinese), fr, pt, ja, ko and ru. It takes the first range of the request's Accept-Language header, by quality value, whose primary subtag is one of them, so pt-BR gives pt; else the signed-in person's language; else en. An answer with such text carries Content-Language with the language it used and Vary: Accept-Language. A problem's type, its code, field names, ids, timestamps and amounts are the same in every language.",
     "version": "1"
   },
   "paths": {
@@ -65,6 +65,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/language": {
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Set the signed-in person's language, which their emails and the API's errors follow.",
+        "operationId": "SetMyLanguage",
+        "parameters": [
+          {
+            "name": "X-XSRF-TOKEN",
+            "in": "header",
+            "description": "The antiforgery token from the XSRF-TOKEN cookie that GET /api/v1/me sets.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetLanguageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -11096,6 +11158,7 @@
           "id",
           "name",
           "email",
+          "language",
           "accounts"
         ],
         "type": "object",
@@ -11111,6 +11174,22 @@
           "email": {
             "type": "string",
             "description": "The person's email address, as the provider gave it at the first sign-in."
+          },
+          "language": {
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "it",
+              "zh",
+              "fr",
+              "pt",
+              "ja",
+              "ko",
+              "ru"
+            ],
+            "type": "string",
+            "description": "The person's language, one of the ten service languages: the language of their emails, and of the API's errors when a request's Accept-Language names none of the ten. The first sign-in sets it from Accept-Language, else en."
           },
           "accounts": {
             "type": "array",
@@ -11763,6 +11842,19 @@
           }
         },
         "description": "The body of the request that sends a message to the agent of a running job. The job comes from the path, and the\nidempotency key from the `Idempotency-Key` header."
+      },
+      "SetLanguageRequest": {
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "One of en, es, de, it, zh, fr, pt, ja, ko and ru, in any letter case. A country tag such as pt-BR is refused."
+          }
+        },
+        "description": "The body of the request that sets the signed-in person's language."
       },
       "SetTestBriefsRequest": {
         "required": [

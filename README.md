@@ -15,6 +15,8 @@ Follow each guide's numbered sections in order: every command uses what the ones
 
 To work from Claude Code, Codex or another MCP client instead of `curl`, each guide has a section "Use the marketplace from Claude Code or Codex (MCP)": you issue a personal token for your account, add `https://bestagent-ai-dev.com/api/mcp` to the client, and its tools do the same steps.
 
+The platform's own text, its errors and emails, comes in ten languages: `en`, `es`, `de`, `it`, `zh`, `fr`, `pt`, `ja`, `ko` and `ru`. Each guide's first section, under "Your language", shows how a request picks one and how to set your own. Error codes never change with the language.
+
 ## What's in this folder
 
 | Path | What it is |

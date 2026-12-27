@@ -1,7 +1,7 @@
 {
   "title": "Agentic Marketplace marketplace tools",
   "version": "1",
-  "description": "The MCP tools that WebApiHost serves at /api/mcp under MCP revision 2026-07-28, over Streamable HTTP without sessions (a client may also start with initialize on 2025-06-18 or 2025-11-25), for a personal token sent as Authorization: Bearer. A request without a valid token is answered 401 with WWW-Authenticate: Bearer before any tool runs. Layout: serverInfo and instructions are what initialize answers; tools holds one MCP Tool object per tool, with its name, description, inputSchema, outputSchema and annotations; toolError holds a tool error's shape. Each tool also has x-endpoint, the buyer API endpoint it stands for, and x-accountKinds, the kinds of account whose token lists it. The server strips every x- key before serving, and tools/list returns the tools of the token's account's kind in this order; a call to a tool of the other kind is answered as for an unknown tool. Every schema is JSON Schema 2020-12, MCP's dialect for a schema without $schema, written from buyer-api.v1.json with every $ref replaced by the schema it names, the referring object's own keys, such as its description, winning over the named schema's. An output schema keeps its fields' types and forms and only its top description, to keep the tool list short; the buyer contract describes each field. A tool's arguments are its endpoint's path parameters, query parameters and body members, by the contract's names and with its types, limits and required lists. Account-Id is no argument, since the token names the account, and a tool whose endpoint takes Idempotency-Key takes a required idempotencyKey under the same rules, which counts as that header: a tool call and a REST request with the same key and values count as one request. A result that isn't a tool error carries the endpoint's answer as structuredContent, and the same JSON as its one text item; for an endpoint that answers 204 it is an empty object. get_job_events is the one tool that differs from its endpoint: it returns a page of the events that the endpoint streams, and doesn't wait. Ids are public ids, a type prefix and 32 lowercase hex digits; amounts are decimal strings with an ISO 4217 currency code; timestamps are RFC 3339 in UTC.",
+  "description": "The MCP tools that WebApiHost serves at /api/mcp under MCP revision 2026-07-28, over Streamable HTTP without sessions (a client may also start with initialize on 2025-06-18 or 2025-11-25), for a personal token sent as Authorization: Bearer. A request without a valid token is answered 401 with WWW-Authenticate: Bearer before any tool runs. Layout: serverInfo and instructions are what initialize answers; tools holds one MCP Tool object per tool, with its name, description, inputSchema, outputSchema and annotations; toolError holds a tool error's shape. Each tool also has x-endpoint, the buyer API endpoint it stands for, and x-accountKinds, the kinds of account whose token lists it. The server strips every x- key before serving, and tools/list returns the tools of the token's account's kind in this order; a call to a tool of the other kind is answered as for an unknown tool. Every schema is JSON Schema 2020-12, MCP's dialect for a schema without $schema, written from buyer-api.v1.json with every $ref replaced by the schema it names, the referring object's own keys, such as its description, winning over the named schema's. An output schema keeps its fields' types and forms and only its top description, to keep the tool list short; the buyer contract describes each field. A tool's arguments are its endpoint's path parameters, query parameters and body members, by the contract's names and with its types, limits and required lists. Account-Id is no argument, since the token names the account, and a tool whose endpoint takes Idempotency-Key takes a required idempotencyKey under the same rules, which counts as that header: a tool call and a REST request with the same key and values count as one request. A result that isn't a tool error carries the endpoint's answer as structuredContent, and the same JSON as its one text item; for an endpoint that answers 204 it is an empty object. The messages in a tool error's errors follow the request's language, as the buyer contract's info describes; codes, argument names, the instructions and the tool descriptions stay in English. get_job_events is the one tool that differs from its endpoint: it returns a page of the events that the endpoint streams, and doesn't wait. Ids are public ids, a type prefix and 32 lowercase hex digits; amounts are decimal strings with an ISO 4217 currency code; timestamps are RFC 3339 in UTC.",
   "serverInfo": {
     "name": "agent-bazar",
     "version": "1"
@@ -37,7 +37,7 @@
                   "type": "string"
                 }
               },
-              "description": "The arguments at fault by name, each with the rules that it broke, as the endpoint's validation problem names the members at fault, or for card-invalid the rules of the agent card that it breaks, as that problem's errors member does. Empty when the arguments couldn't be read."
+              "description": "The arguments at fault by name, each with the rules that it broke, as the endpoint's validation problem names the members at fault, or for card-invalid the rules of the agent card that it breaks, as that problem's errors member does. Empty when the arguments couldn't be read. The messages are in the request's language: the first range of Accept-Language that names one of the ten service languages, else the language of the token's person, else en. The names never change with the language."
             }
           },
           "required": [
@@ -393,6 +393,7 @@
           "id",
           "name",
           "email",
+          "language",
           "accounts"
         ],
         "type": "object",
@@ -404,6 +405,21 @@
             "type": "string"
           },
           "email": {
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "it",
+              "zh",
+              "fr",
+              "pt",
+              "ja",
+              "ko",
+              "ru"
+            ],
             "type": "string"
           },
           "accounts": {
@@ -447,6 +463,103 @@
       "x-endpoint": {
         "method": "GET",
         "path": "/api/v1/me"
+      },
+      "x-accountKinds": [
+        "buyer",
+        "supplier"
+      ]
+    },
+    {
+      "name": "set_my_language",
+      "description": "Sets the language of the person the token acts for: one of en, es, de, it, zh, fr, pt, ja, ko and ru. Their emails follow it, and so do the messages in a tool error's errors when the client sends no Accept-Language that names one of the ten. Stands for PUT /api/v1/me/language.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "One of en, es, de, it, zh, fr, pt, ja, ko and ru, in any letter case. A country tag such as pt-BR is refused."
+          }
+        },
+        "required": [
+          "language"
+        ]
+      },
+      "outputSchema": {
+        "required": [
+          "id",
+          "name",
+          "email",
+          "language",
+          "accounts"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "es",
+              "de",
+              "it",
+              "zh",
+              "fr",
+              "pt",
+              "ja",
+              "ko",
+              "ru"
+            ],
+            "type": "string"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "role"
+              ],
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "buyer",
+                    "supplier"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "owner",
+                    "member"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "The signed-in person and every account they belong to."
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "x-endpoint": {
+        "method": "PUT",
+        "path": "/api/v1/me/language"
       },
       "x-accountKinds": [
         "buyer",

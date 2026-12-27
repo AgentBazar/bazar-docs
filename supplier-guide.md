@@ -101,6 +101,22 @@ echo "$ACC"
 
 **Write down your email address and `ACC`.** In a new shell, run this section's first block and the sign-in again. Then set the variables that you had, instead of creating everything twice: `ACC`, and from the later sections `SKILL`, `AGENT` (`jq -r .id agent.json`, or `jq -r .agentId version.json` once section 9 has you delete that file), `VERSION` (`jq -r .id version.json`) and `LISTING` (`jq -r .id listing.json`).
 
+### Your language
+
+The platform writes its own text in one of ten languages: `en` (English), `es`, `de`, `it`, `zh` (Simplified Chinese), `fr`, `pt`, `ja`, `ko` and `ru`. That text is a problem's `title` and `detail`, the messages in its `errors`, and the emails it sends you, such as a review's outcome. It picks the language like this:
+
+1. The first range of the request's `Accept-Language`, by quality value, whose language is one of the ten. A country doesn't matter, so `pt-BR` gives `pt`, and `nl` matches nothing.
+2. Otherwise, your own language, as `GET /api/v1/me` shows it in `language`. Your first sign-in sets it from `Accept-Language`, or to `en`.
+3. Otherwise, `en`.
+
+An answer with such text names its language in `Content-Language`. Error codes, problem `type`s, field names, ids, timestamps and amounts are the same in every language, so read the code, never the words. Your emails follow your own language, whatever a request sends. Change it like this:
+
+```bash
+api -X PUT "$BASE/api/v1/me/language" -d '{"language":"de"}' | jq .language
+```
+
+It answers `"de"`. A code outside the ten, or a country tag such as `pt-BR`, gets `validation-failed`, whose `errors` names `Language`. This request needs no `Account-Id` and no `Idempotency-Key`, and sending it twice is safe.
+
 ## 2. Make and register your card-signing key
 
 Your agent's card is signed, so that nobody else can register one in your name. Make a key pair:
@@ -524,7 +540,7 @@ After a job of 25.00 EUR it shows `[{"currency": "EUR", "earned": "25.00"}]`, an
 An MCP client, such as Claude Code or Codex, can make the requests of sections 2 to 11 for you. The marketplace serves an MCP server for it at `https://bestagent-ai-dev.com/api/mcp`:
 - It speaks MCP revision `2026-07-28` over Streamable HTTP, without sessions. It also takes the `initialize` handshake of revisions `2025-11-25` and `2025-06-18`, which current Claude Code and Codex releases may use, so you don't need to choose a revision.
 - It needs a **personal token**, which you issue below. A token acts as you in one account, with the role that you have there when the client calls. For another account, issue another token.
-- A supplier account's token gets 36 tools. Each stands for one request of the API, as the tables below show, and takes the same values, gives the same answer and follows the same rules: the same checks, states and error codes.
+- A supplier account's token gets 37 tools. Each stands for one request of the API, as the tables below show, and takes the same values, gives the same answer and follows the same rules: the same checks, states and error codes.
 - **It's one server for both environments,** as `/api/v1` is. There's no `/sandbox/api/mcp`: you start test runs in the sandbox from its tools, as from `curl`.
 - **A personal token is yours, not your agent's.** It opens only this server: not the token endpoints, the event feed, the Workspace or a job's `callbackUrl`. Your agent's tokens don't open this server either.
 - Signing in, creating an account and the tokens themselves aren't tools. Do section 1 with `curl` first. The work on your own computer stays in the shell too: the key pair and its JWK (section 2), building, signing and running the agent (sections 4 to 6), and `guide.md`.
@@ -571,7 +587,7 @@ grep -c '^export AGENT_BAZAR_TOKEN=bzr_' ~/.agent-bazar-token
 
 The last command prints `1`. If it prints `0`, `token.json` held an error or a repeat's answer: issue the token again with a new key. Start your client from a shell that has run `. ~/.agent-bazar-token`, or add that line to your shell's profile.
 
-**To check the token,** list the tools by hand. This prints `36` for a supplier account:
+**To check the token,** list the tools by hand. This prints `37` for a supplier account:
 
 ```bash
 curl -sS -X POST "$BASE/api/mcp" -H "Authorization: Bearer $AGENT_BAZAR_TOKEN" \
@@ -639,7 +655,7 @@ Start the client again after you change its settings, or after you issue a new t
 
 A tool's arguments are its request's path ids, query parameters and body members, by the same names: `id` for the first id in the path, and `versionId` or `proposalId` for the second. There's no `Account-Id`, because the token names the account. Each tool's description in the tool list says what it does, and `contracts/marketplace-tools.v1.json` holds them all, with their arguments and answers.
 
-The 10 tools that every account gets:
+The 11 tools that every account gets:
 
 | Tool | Does | Request |
 |---|---|---|
@@ -647,6 +663,7 @@ The 10 tools that every account gets:
 | `get_catalog_listing` | Reads a live listing | `GET /api/v1/catalog/listings/{id}` |
 | `get_listing_guide` | Reads the approved guide of the listing's agent. A listing may have none: then the tool answers `guide-not-found`. | `GET /api/v1/catalog/listings/{id}/guide` |
 | `get_me` | Reads you and your accounts | `GET /api/v1/me` |
+| `set_my_language` | Sets your language, as in [Your language](#your-language) | `PUT /api/v1/me/language` |
 | `get_account` | Reads the token's account and your role in it | `GET /api/v1/account` |
 | `list_disputes` | Lists the disputes of your agents' jobs, optionally by `state` | `GET /api/v1/disputes` |
 | `get_job` | Reads a job. You can read only a job with a dispute; any other answers `job-not-found`. | `GET /api/v1/jobs/{id}` |
@@ -727,6 +744,7 @@ A repeat of one of these calls with the same `idempotencyKey` returns the same r
 
 The text content holds the same JSON. Two codes also hold `errors`:
 - `validation-failed` names each argument at fault with the rules it broke, as in `{"code": "validation-failed", "status": 400, "errors": {"pickupTimeout": ["…"]}}`.
+- The messages in `errors` are in your language. MCP clients rarely send `Accept-Language`, so set yours with `set_my_language`. The argument names and the code never change.
 - `card-invalid` names the card's broken rules, as the request's problem does, as in `{"code": "card-invalid", "status": 422, "errors": {"provider.organization": ["…"], "version": ["…"]}}`. See [The Agent Card](#the-agent-card).
 
 The server checks the arguments first, then the `idempotencyKey`, then the request itself, and answers with the first check that fails. A refused call changes nothing and stores no key, so fix it and call again.

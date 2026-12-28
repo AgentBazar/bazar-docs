@@ -251,6 +251,9 @@ class Job:
         # The buyer's text, and the files that came with it: each has a fileId, a filename, a mediaType and a size.
         self.brief: str = state["created"]["brief"]
         self.files: list[dict] = state["created"]["files"]
+        # The language to write in, as a tag such as "de-de". A job that was kept before the platform sent it is in
+        # English, as the platform has it.
+        self.locale: str = state["created"].get("locale", "en")
         # All that the platform sent with the job, such as its price and its buyerRef.
         self.data: dict = state["created"]
         # When the work is due, in UTC. The platform cancels a job that isn't delivered by then.

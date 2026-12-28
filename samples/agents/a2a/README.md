@@ -77,6 +77,11 @@ The platform asks for `returnImmediately` on every send, so the agent answers ea
   gets `[deliver-text]`. A `job.start` on a task that isn't waiting with a quote of the agent changes nothing.
 - **A quote's second and later milestones** start as a `job.start` that opens a new task, which the agent treats as any
   other `job.start` that opens a task. The first milestone starts on the quote's task.
+- **The job's locale.** `job.quote_request` and `job.start` carry `locale`, the language the buyer wants the work in, as
+  a tag in lower case such as `de-de`; a test job's is `en`. Write the questions, the quote and the artifacts in it. This
+  sample writes English and only names the locale in the text of `[deliver-text]` and `[deliver-text-slowly]`. No later
+  message repeats it, so an agent that needs it after an answer or in a change round keeps it, or reads it with the
+  Workspace's `get_job`.
 - **`request.answer`**, on a task that waits with the agent's question, resumes it: a working status, then the artifact
   `delivery` with a text part and the data part `{"answer": <the buyer's answer>}`, and the completed status. An answer to
   another request changes nothing.
@@ -125,7 +130,7 @@ on, and the schema:
 The file of `[deliver-file]` is `delivery.txt`, of the media type `text/plain`, and holds the 40 bytes
 `A sample file, delivered for the brief.` followed by a line feed.
 
-The text part of `[deliver-text]`, and of `[deliver-text-slowly]`, is `A sample text for the brief.`, or `A sample text for change round N.` in change round N. The end-to-end tests check these texts, so a change to them changes the tests too.
+The text part of `[deliver-text]`, and of `[deliver-text-slowly]`, is `A sample text for the brief, in the locale de-de.`, with the job's locale in place of `de-de`, or `A sample text for change round N.` in change round N. The end-to-end tests check these texts, so a change to them changes the tests too.
 
 ## Calls, tokens and keys
 

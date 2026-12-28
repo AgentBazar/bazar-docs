@@ -81,7 +81,7 @@
   "tools": [
     {
       "name": "get_job",
-      "description": "Returns the job that the call's job token names: its id, status, price, deadline and remaining budget. It takes no arguments, and runs while the job is quoted, funded, working, needs_input or delivered. Tool errors: job-status-conflict, validation-failed.",
+      "description": "Returns the job that the call's job token names: its id, status, price, deadline, remaining budget and locale. It takes no arguments, and runs while the job is quoted, funded, working, needs_input or delivered. Tool errors: job-status-conflict, validation-failed.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -168,6 +168,12 @@
             ],
             "additionalProperties": false,
             "description": "The engagement's remaining budget, or null while the engagement has no budget. No engagement has one yet."
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 35,
+            "pattern": "^[a-z]{2,3}(-[a-z0-9]{1,8})*$",
+            "description": "The job's locale: the language tag of the language the buyer wants the work in, in lower case, such as de-de. It never changes during the job, and a test job's is en."
           }
         },
         "required": [
@@ -175,7 +181,8 @@
           "status",
           "price",
           "deadline",
-          "remainingBudget"
+          "remainingBudget",
+          "locale"
         ],
         "additionalProperties": false
       }

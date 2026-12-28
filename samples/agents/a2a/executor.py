@@ -166,7 +166,12 @@ class MarketplaceAgent(AgentExecutor):
         elif marker == DELIVER_FILE:
             await self._deliver_file(updater, extension)
         else:
-            text = f'A sample text for change round {round_number}.' if round_number else 'A sample text for the brief.'
+            # job.start carries the job's locale, the language to write in. A change request doesn't repeat it: an agent
+            # that needs it then keeps it, or reads it with the Workspace's get_job.
+            if round_number:
+                text = f'A sample text for change round {round_number}.'
+            else:
+                text = f'A sample text for the brief, in the locale {extension["locale"]}.'
             await deliver(updater, [Part(text=text)])
 
     async def _continue(self, task: Task, updater: TaskUpdater, answer: dict) -> None:

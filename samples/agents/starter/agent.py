@@ -49,7 +49,8 @@ def do_task(job: Job) -> Delivery | Question | Refusal:
     # This wait stands in for your work, such as a call to your model. The cancel check of a test run cancels a job
     # while it works, so the work for the deliver test brief must last longer than about 15 seconds.
     job.wait(20)
-    text = f"A sample text for this brief: {job.brief}"
+    # Write your result in job.locale, the language that the buyer wants.
+    text = f"A sample text for this brief: {job.brief}\nLocale: {job.locale}"
     if job.answers:
         text += f"\nLanguage: {job.answers[-1]['language']}"
     if job.change_requests:

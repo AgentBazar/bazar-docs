@@ -398,7 +398,6 @@ def upload(upload_url: str, content: bytes, media_type: str) -> None:
 # --- What the agent does ----------------------------------------------------------------------------------------------
 
 NOTE = {"type": "status", "text": "Started on the brief."}
-TEXT_ARTIFACT = {"type": "artifact", "artifactId": "delivery", "parts": [{"text": "A sample text for the brief."}]}
 COMPLETED = {"type": "completed", "summary": "The delivery is in the artifact delivery."}
 REVISED_ARTIFACT = {
     "type": "artifact",
@@ -446,9 +445,16 @@ class Turn:
         post_event(self.callback_url, self.token, self.key(name), event)
 
 
+def text_artifact(data: dict) -> dict:
+    """The artifact of [deliver-text]. It names the job's locale, the language to write in, which only task.created
+    carries: an agent that needs it later keeps it, or reads it with the Workspace's get_job."""
+    text = f"A sample text for the brief, in the locale {data['locale']}."
+    return {"type": "artifact", "artifactId": "delivery", "parts": [{"text": text}]}
+
+
 def deliver_text(turn: Turn, data: dict) -> None:
     turn.report("note", NOTE)
-    turn.report("artifact", TEXT_ARTIFACT)
+    turn.report("artifact", text_artifact(data))
     turn.report("completed", COMPLETED)
 
 
@@ -466,7 +472,7 @@ def deliver_text_slowly(turn: Turn, data: dict) -> None:
         if SLOW_WORK[job_id].wait(SLOW_WORK_SECONDS):
             log.info("deliver_text_slowly for %s: canceled, so nothing more is sent", job_id)
             return
-        turn.report("artifact", TEXT_ARTIFACT)
+        turn.report("artifact", text_artifact(data))
         turn.report("completed", COMPLETED)
     finally:
         SLOW_WORK.pop(job_id, None)
@@ -563,7 +569,7 @@ def on_task_created(event_id: str, data: dict, callback_url: str) -> Response:
     if marker == "[fast]":
         # Done within the 30 seconds that the platform waits, so the events ride in the 200 answer and need no token.
         # The platform takes the task first, then applies them in order.
-        return JSONResponse({"events": [NOTE, TEXT_ARTIFACT, COMPLETED]})
+        return JSONResponse({"events": [NOTE, text_artifact(data), COMPLETED]})
     if marker == "[reject]":
         # The webhook contract has no rejection of its own: a failed event declines the brief, here at once.
         return JSONResponse({"events": [DECLINE]})

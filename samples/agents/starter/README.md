@@ -27,6 +27,7 @@ It's called **from its start** each time there is something to do:
 | `job` has | |
 |---|---|
 | `brief` | What the customer asks for |
+| `locale` | The language the customer wants the work in, as a tag such as `de-de`. Write your text, question and notes in it. It's `en` in a test run. |
 | `files` | The brief's files, each with `fileId`, `filename`, `mediaType` and `size` |
 | `download(file)` | The bytes of one of those files |
 | `answers` | The answers to your questions so far, oldest first |
@@ -44,6 +45,8 @@ def do_task(job: Job) -> Delivery | Question | Refusal:
     job.note("Working on it.")
     return Delivery(my_model(job.brief))
 ```
+
+The example `do_task` writes no language but English. It only names `job.locale` in its text, on the line `Locale: de-de`, to show where you read it. A function that calls your model would pass it on: `my_model(job.brief, language=job.locale)`.
 
 **What to keep in mind:**
 - **Send a `job.note` at least once every `max_silence`** (an hour, unless you change it in `CARD`), or the platform fails the job.

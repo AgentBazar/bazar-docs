@@ -37,6 +37,7 @@
         "jobId",
         "skillId",
         "buyerRef",
+        "locale",
         "price",
         "workspaceUrl"
       ],
@@ -53,6 +54,9 @@
         },
         "buyerRef": {
           "$ref": "#/$defs/buyerRef"
+        },
+        "locale": {
+          "$ref": "#/$defs/locale"
         },
         "price": {
           "description": "The model quote and the listing's currency, with no amount, since no quote exists yet.",
@@ -78,6 +82,7 @@
           "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
           "skillId": "manage-search-ads",
           "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "locale": "de-de",
           "price": {
             "model": "quote",
             "currency": "EUR"
@@ -95,6 +100,7 @@
         "jobId",
         "skillId",
         "buyerRef",
+        "locale",
         "price",
         "deadline",
         "workspaceUrl"
@@ -112,6 +118,9 @@
         },
         "buyerRef": {
           "$ref": "#/$defs/buyerRef"
+        },
+        "locale": {
+          "$ref": "#/$defs/locale"
         },
         "price": {
           "description": "The job's price, always with its amount: the listing's fixed price, or the accepted quote's, or for a milestone's job that milestone's.",
@@ -151,6 +160,7 @@
           "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
           "skillId": "manage-search-ads",
           "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "locale": "de-de",
           "price": {
             "model": "fixed",
             "amount": "120.00",
@@ -164,6 +174,7 @@
           "jobId": "job_838968f87fbd4e67ab2ce3c156fdf8e3",
           "skillId": "manage-search-ads",
           "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+          "locale": "de-de",
           "price": {
             "model": "quote",
             "amount": "300.00",
@@ -637,6 +648,12 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 200
+    },
+    "locale": {
+      "description": "The job's locale: the language tag of the language the buyer wants the work in, in lower case, such as de-de. Write the job's questions, quote and artifacts in it. A test job's locale is en.",
+      "type": "string",
+      "maxLength": 35,
+      "pattern": "^[a-z]{2,3}(-[a-z0-9]{1,8})*$"
     },
     "agentRequestId": {
       "description": "An id that the agent gives its request, 1 to 200 characters.",

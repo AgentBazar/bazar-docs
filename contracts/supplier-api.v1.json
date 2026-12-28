@@ -1563,6 +1563,12 @@
         "type": "string",
         "pattern": "^job_[0-9a-f]{32}$"
       },
+      "Locale": {
+        "description": "The job's locale: the language tag of the language the buyer wants the work in, in lower case, such as de-de. Write the job's questions, quote and artifacts in it. A test job's locale is en.",
+        "type": "string",
+        "maxLength": 35,
+        "pattern": "^[a-z]{2,3}(-[a-z0-9]{1,8})*$"
+      },
       "MessageId": {
         "description": "A buyer message's id: msg_ and 32 lowercase hex digits.",
         "type": "string",
@@ -1997,7 +2003,7 @@
             "$ref": "#/components/schemas/EventTimestamp"
           },
           "data": {
-            "description": "The job: what the buyer wants, its price and deadline, and the URLs that the agent works with.",
+            "description": "The job: what the buyer wants and in which language, its price and deadline, and the URLs that the agent works with.",
             "type": "object",
             "required": [
               "taskId",
@@ -2010,7 +2016,8 @@
               "deadline",
               "workspaceUrl",
               "callbackUrl",
-              "buyerRef"
+              "buyerRef",
+              "locale"
             ],
             "additionalProperties": false,
             "properties": {
@@ -2057,6 +2064,9 @@
               },
               "buyerRef": {
                 "$ref": "#/components/schemas/BuyerRef"
+              },
+              "locale": {
+                "$ref": "#/components/schemas/Locale"
               }
             }
           }
@@ -2088,7 +2098,8 @@
               "deadline": "2026-11-18T12:00:00Z",
               "workspaceUrl": "https://marketplace.example/api/workspace/eng_c91d4aa151a44d93b10f93dc73f41396/mcp",
               "callbackUrl": "https://marketplace.example/api/supplier/v1/tasks/job_838968f87fbd4e67ab2ce3c156fdf8e3/events",
-              "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637"
+              "buyerRef": "byr_96c0856b16dd4f8187ebe1f210774637",
+              "locale": "de-de"
             }
           }
         ]

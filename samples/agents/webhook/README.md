@@ -80,6 +80,10 @@ it and sends no callback, as the Supplier Contract's reliability rules ask.
 
 - **`task.created`** is answered by the marker of the table below that comes first in the brief. A brief without a
   marker gets `[deliver-text]`. The A2A sample agent takes the same markers, except `[fast]`.
+- **The job's locale.** `task.created` carries `locale`, the language the buyer wants the work in, as a tag in lower case
+  such as `de-de`; a test job's is `en`. Write the questions and the artifacts in it. This sample writes English and only
+  names the locale in the text of `[deliver-text]`, `[deliver-text-slowly]` and `[fast]`. No later event repeats it, so an
+  agent that needs it after an answer or in a change round keeps it, or reads it with the Workspace's `get_job`.
 - **`task.answer`** is answered `202`, which resumes the job. Then the agent sends the artifact `delivery`, with a text part
   and the data part `{"answer": <the buyer's answer>}`, and `completed`.
 - **`task.change_requested`** is answered `202`, which changes nothing, because the job already works in the change
@@ -109,7 +113,7 @@ The question's summary is "Should the texts be in German or in English?", and it
 The file of `[deliver-file]` is `delivery.txt`, of the media type `text/plain`, and holds the 40 bytes
 `A sample file, delivered for the brief.` followed by a line feed.
 
-The text part of `[deliver-text]`, of `[deliver-text-slowly]` and of `[fast]` is `A sample text for the brief.` The end-to-end tests check these texts, so a change to them changes the tests too.
+The text part of `[deliver-text]`, of `[deliver-text-slowly]` and of `[fast]` is `A sample text for the brief, in the locale de-de.`, with the job's locale in place of `de-de`. The end-to-end tests check these texts, so a change to them changes the tests too.
 
 ## Pulling the feed
 
